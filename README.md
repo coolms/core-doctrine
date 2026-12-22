@@ -14,25 +14,18 @@ commits to Doctrine, in one package.
 ```
 
 That line is the point. `coolms/core-application` requires the virtual package, this
-one provides it, and an alternative adapter substitutes by providing the same
+one provides it, and another adapter would substitute by providing the same
 thing. Nothing upstream names a Doctrine class.
 
-> ⚠️ **`provide` is a placeholder, as of 2026-09-16.** It is declared, and it is
-> read by exactly one thing: Composer's resolver, when `coolms/core-application`
-> asks for `coolms/core-persistence-implementation`. That is why a consumer must
-> name this package in its own `composer.json` -- Composer refuses to pick a
-> provider on its own and says so (`Consider requiring one of these to satisfy
-> the coolms/core-persistence-implementation requirement`). **No code reads it.**
-> The install-time ORM selector the original design described -- `COOLMS_PERSISTENCE`,
-> `PersistenceProviderInterface` -- does not exist, and no second adapter exists:
-> Doctrine is the only persistence today, and a second (Cycle, or an in-house
-> ORM) is intended rather than planned. The line is kept because the intent is
-> real, and this note is here because the seam is not: "an alternative adapter
-> substitutes by providing the same thing" has never been tried. It becomes live
-> on the day a second adapter exists and is installed in place of this one. For
-> this family the shape is right for that day -- `coolms/core-bundle` and
-> `coolms/core-application` import nothing from this package, and this package
-> wires itself through `CoreDoctrineBundle` -- so the test will be the manifest
+> **Note: Composer is the only reader of `provide`.** It satisfies the
+> requirement `coolms/core-application` has for
+> `coolms/core-persistence-implementation`, and that is why a consumer must name
+> this package in its own `composer.json`: Composer will not pick a provider on
+> its own, and says so (`Consider requiring one of these to satisfy the
+> coolms/core-persistence-implementation requirement`). No code reads the line,
+> and this package is the only adapter. `coolms/core-bundle` and
+> `coolms/core-application` import nothing from it, and it wires itself through
+> `CoreDoctrineBundle`, so another adapter would replace it in `composer.json`
 > and `config/bundles.php` alone.
 
 ## Installation
@@ -63,8 +56,8 @@ Registering the bundle binds the kernel's persistence contracts:
 | `ProcessedMessageStoreInterface` | `DbalProcessedMessageStore` |
 | `ConfigOverrideRepositoryInterface` | `ConfigOverrideRepository` |
 
-Plus three custom DBAL column types — `date_range`, `datetime_range`,
-`time_range` — and the ORM mapping for Core's four persisted rows.
+Plus three custom DBAL column types (`date_range`, `datetime_range`,
+`time_range`) and the ORM mapping for Core's four persisted rows.
 
 ## Why the mapping is XML
 
@@ -80,9 +73,9 @@ mapping lives here and travels with the adapter:
 
 > **The driver owns that whole namespace.** A new entity added under
 > `CoolMS\Core` without a matching `.orm.xml` is simply not mapped, and nothing
-> reports it — the class just never becomes an entity. Add the mapping file at
+> reports it: the class just never becomes an entity. Add the mapping file at
 > the same time as the class. The file name is the class name minus the prefix,
-> dots for separators: `CoolMS\Core\Outbox\OutboxRecord` →
+> dots for separators: `CoolMS\Core\Outbox\OutboxRecord` becomes
 > `Outbox.OutboxRecord.orm.xml`.
 
 ## The RQL-aware base repository
